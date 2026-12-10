@@ -1,0 +1,397 @@
+@extends('admin.layouts.app')
+
+@section('title', 'Admin - Media Gallery Website Management')
+@section('meta_description', 'Admin Media Gallery page')
+@section('meta_keywords', 'admin,mediagallery,management')
+
+@section('content')
+<link
+    href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css"
+    rel="stylesheet"
+/>
+<!-- Start Content -->
+<div class="content">
+
+	<div class="d-flex align-items-center justify-content-between gap-2 mb-4 flex-wrap">
+		<div>
+			<h4 class="mb-1">Manage website Media Gallery</h4>
+			<nav aria-label="breadcrumb">
+				<ol class="breadcrumb mb-0 p-0">
+					<li class="breadcrumb-item"><a href="{{ url(config('constants.admin_prefix').'/dashboard') }}">Home</a></li>
+					<li class="breadcrumb-item active" aria-current="page">Media Gallery</li>
+				</ol>
+			</nav>
+		</div>
+		<div class="gap-2 d-flex align-items-center flex-wrap">
+			<a href="javascript:void(0);" class="btn btn-icon btn-outline-light shadow" data-bs-toggle="tooltip"
+				data-bs-placement="top" aria-label="Refresh" data-bs-original-title="Refresh"><i
+					class="ti ti-refresh"></i></a>
+			<a href="javascript:void(0);" class="btn btn-icon btn-outline-light shadow" data-bs-toggle="tooltip"
+				data-bs-placement="top" aria-label="Collapse" data-bs-original-title="Collapse" id="collapse-header"><i
+					class="ti ti-transition-top"></i></a>
+		</div>
+	</div>
+
+	<form id="DataaddForm" enctype="multipart/form-data">
+		@csrf
+		<div class="card border-0">
+			<div class="card-body pb-0 pt-0 px-2">
+				<ul class="nav nav-tabs nav-bordered nav-bordered-primary">
+					<li class="nav-item me-3">
+						<a href="{{ url(config('constants.admin_prefix').'/media-library') }}" class="nav-link p-2">
+							<i class="ti ti-note me-2"></i>Media Library
+						</a>
+					</li>
+					<li class="nav-item me-3">
+						<a href="{{ url(config('constants.admin_prefix').'/media-gallery') }}" class="nav-link p-2 active">
+							<i class="ti ti-note me-2"></i>Media Gallery
+						</a>
+					</li>
+					<li class="nav-item ms-auto d-flex align-items-center">
+						<a href="{{ url(config('constants.admin_prefix').'/media-gallery') }}" class="btn btn-sm btn-danger text-white me-1">Cancel</a>
+						<button type="submit" class="btn btn-sm btn-primary animatebtn">Submit Form</button>
+					</li>
+				</ul>
+			</div>
+		</div>
+
+		<div class="row">
+			<div class="col-xl-5 col-lg-12">
+				<div class="card">
+					<div class="card-body">
+						<div class="border-bottom mb-3 pb-3">
+							<h5 class="mb-0 fs-17">Add New Media Gallery</h5>
+						</div>
+							<div class="border-bottom mb-3">
+								<div class="row">
+									<div class="col-md-12">
+										<div class="mb-3">
+											<label class="form-label">
+												Title <span class="text-danger">*</span>
+											</label>
+											<input type="text" name="title" id="title" value="{{ (isset($editdata))?$editdata->title:''; }}" placeholder="Title" class="form-control">
+										</div>
+									</div>
+								</div>
+							</div>
+
+							<div class="mb-3">
+								<div class="profile-upload d-flex align-items-center">
+									<div class="profile-upload-img avatar avatar-xxl border border-dashed rounded position-relative flex-shrink-0">
+										@if(isset($editdata)&&!empty($editdata->display_img))
+										<span class="ti ti-trash singleimgdelbtn"
+										data-display_img="{{ (isset($editdata))?$editdata->display_img:''; }}"
+										data-pid="{{ (isset($editdata))?$editdata->id:''; }}"
+										></span>
+										@endif
+										<img 
+										@if(isset($editdata)&&!empty($editdata->display_img))
+											src="{{ url('basedir/uploads/media-gallery/'.$editdata->display_img); }}"
+										@else
+											src="{{ url('basedir/webpanel/img/no-img.png'); }}"
+										@endif
+											class="img-fluid rounded"
+											id="display_img_preview"
+											alt="Preview Image">
+									</div>
+									<div class="profile-upload-content ms-3">
+										<label class="d-inline-flex align-items-center position-relative btn btn-primary btn-sm mb-2">
+											<i class="ti ti-file-broken me-1"></i>
+											Image Upload File
+											<input type="file"
+												name="display_img"
+												id="display_img"
+												accept="image/*"
+												class="position-absolute w-100 h-100 opacity-0 top-0 start-0 filecbtn">
+										</label>
+										<p class="mb-0 small">
+											JPG, GIF or PNG. Max size of 800K
+										</p>
+									</div>
+								</div>
+								<input type="text" value="{{ (isset($editdata))?$editdata->display_img_alt:''; }}"
+									name="display_img_alt"
+									id="display_img_alt"
+									class="form-control form-control-sm mt-2"
+									placeholder="Alt">
+								<small>
+									Alt Text is a brief text description of an image.
+								</small>
+							</div>
+
+							<div class="col-md-12">
+								<div class="mb-3">
+									<label class="form-label">
+										Status (Hide / Show)
+									</label>
+									<select name="status" id="status" class="form-control">
+										<option value="1" {{ (isset($editdata)&&$editdata->status==1)?'selected':''; }}>Publish</option>
+										<option value="2" {{ (isset($editdata)&&$editdata->status==2)?'selected':''; }}>Unpublish</option>
+									</select>
+								</div>
+							</div>
+					</div>
+				</div>
+			</div>
+			<div class="col-xl-7 col-lg-12">
+				<div class="card mb-0">
+					<div class="card-body">
+						<div class="border-bottom mb-3 pb-3">
+							<h5 class="mb-0 fs-17">Manage Media Gallery</h5>
+						</div>
+						<div class="">
+							<div class="table-responsive custom-table">
+								<table class="table data-table">
+									<thead class="text-muted table-light">
+										<tr>
+											<th>#</th>
+											<th>Name</th>
+											<th>Image</th>
+											<th>Added On</th>
+											<th>Status</th>
+											<th width="150">Action</th>
+										</tr>
+									</thead>
+								</table>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	</form>
+</div>
+
+@push('scripts')
+	<script>
+		$(document).on('click', '.copyimgpath', function(){
+			let path = $(this).data('path');
+			navigator.clipboard.writeText(path).then(function(){
+				Alert.success(
+					'Image path copied successfully',
+					'Success!',
+					{
+						displayDuration: 3000,
+						pos: 'top'
+					}
+				);
+			});
+		});
+	</script>
+
+	<script>
+		$(document).ready(function(){
+			$("#display_img").change(function(e){
+				let file = e.target.files[0];
+				if(file){
+					let reader = new FileReader();
+					reader.onload = function(event){
+						$("#display_img_preview").attr(
+							"src",
+							event.target.result
+						);
+					}
+					reader.readAsDataURL(file);
+				}
+			});
+		});
+	</script>
+
+	@php
+		if(isset($editdata)&&!empty($editdata)){
+			$e_id=base64_encode($editdata->id);
+			$e_display_img=$editdata->display_img;
+		}else{
+			$e_id="";
+			$e_display_img="";
+		}
+	@endphp
+	<script>
+		$("#DataaddForm").submit(function(e){
+			e.preventDefault();
+			let formData = new FormData(this);
+			// Append PHP Variables
+			formData.append('e_id', "{{ $e_id }}");
+
+			formData.append(
+				'e_display_img',
+				"{{ $e_display_img }}"
+			);
+
+			showLoader();
+			$.ajax({
+				url: "{{ url(config('constants.admin_prefix').'/media-gallery-submit') }}",
+				type: "POST",
+				data: formData,
+				contentType: false,
+				processData: false,
+				success:function(response)
+				{
+					hideLoader();
+					Alert.success(response.message,'Success!',{displayDuration: 5000, pos: 'top'});
+					if(response.is_edit == true)
+					{
+						setTimeout(function(){
+							window.location.href =
+								"{{ url(config('constants.admin_prefix').'/media-gallery') }}";
+						}, 1500);
+					}else{
+						// Remove old errors
+						$('.error-text').remove();
+						$('.is-invalid').removeClass('is-invalid');
+
+						// Reset Form
+						$("#DataaddForm")[0].reset();
+
+						$('.data-table')
+								.DataTable()
+								.ajax
+								.reload(null,false);
+
+						// Reset Image Preview
+						$("#display_img_preview").attr(
+							"src",
+							"../basedir/webpanel/img/no-img.png"
+						);
+					}
+				},
+
+				error:function(xhr)
+				{
+					hideLoader();
+					let errors = xhr.responseJSON.errors;
+					// Remove previous errors first
+					$('.error-text').remove();
+					$.each(errors,function(key,value){
+						Alert.warning(value[0],'Warning!',{displayDuration: 5000, pos: 'top'});
+						$('#' + key).after(
+							'<p class="mb-0 errormsginput"><b><small class="text-danger error-text">'+value[0]+'</small></b></p>'
+						);
+					});
+				}
+			});
+		});
+	</script>
+
+	<script>
+		$(document).on('click', '.singleimgdelbtn', function () {
+			if(!confirm('Delete this image?'))
+			{
+				return false;
+			}
+			showLoader();
+			let btn = $(this);
+			let pid = btn.data('pid');
+			// DISPLAY IMAGE DELETE
+			if(btn.data('display_img')){
+
+				$.ajax({
+					url: "{{ url(config('constants.admin_prefix').'/media-gallery/delete-image') }}",
+					type: "POST",
+					data: {
+						_token: "{{ csrf_token() }}",
+						pid: pid,
+						type: 'display_img'
+					},
+					success: function () {
+						hideLoader();
+						$('#display_img').val('');
+						$('#display_img_preview').attr(
+							'src',
+							"{{ url('basedir/webpanel/img/no-img.png') }}"
+						);
+					}
+				});
+			}
+		});
+	</script>
+
+
+	<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+	<script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+	<script>
+		$(function () {
+			$('.data-table').DataTable({
+				processing: true,
+				serverSide: true,
+				pageLength: 25,
+				ajax: "{{ url(config('constants.admin_prefix').'/media-gallery-data') }}",
+				columns: [
+					{
+						data: 'DT_RowIndex',
+						name: 'DT_RowIndex',
+						orderable: false,
+						searchable: false
+					},
+
+					{
+						data: 'title',
+						name: 'title'
+					},
+
+					{
+						data: 'image',
+						name: 'image',
+						orderable: false,
+						searchable: false
+					},
+
+					{
+						data: 'created_at',
+						name: 'created_at'
+					},
+
+					{
+						data: 'status',
+						name: 'status',
+						orderable: false,
+						searchable: false
+					},
+
+					{
+						data: 'action',
+						name: 'action',
+						orderable: false,
+						searchable: false
+					}
+				]
+			});
+		});
+	</script>
+
+	<script>
+		$(document).on(
+		'click',
+		'.deletemediagallery',
+		function ()
+		{
+			let id = $(this).data('id');
+			if(confirm('Are you sure you want to delete?'))
+			{
+				showLoader();
+				$.ajax({
+					url: "{{ url(config('constants.admin_prefix').'/media-gallery/delete') }}/"+id,
+					type: "DELETE",
+					data: {
+						_token: $('meta[name="csrf-token"]').attr('content')
+					},
+
+					success:function(response)
+					{
+						hideLoader();
+						Alert.trash(response.message,'Deleted!',{displayDuration: 5000, pos: 'top'});
+						if(response.status == true)
+						{
+							$('.data-table')
+								.DataTable()
+								.ajax
+								.reload(null,false);
+						}
+					}
+				});
+			}
+		});
+	</script>
+
+@endpush
+@endsection
